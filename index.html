@@ -331,6 +331,10 @@
           </div>
         </div>
 
+        <div class="welcome-pc-tip">
+          <strong>💻 試験直前のひとことヒント：</strong>スマホだけで合格レベルまで仕上がりますが、本番会場はパソコンの大画面で大きな表を埋める問題も出ます。試験の1〜2週間前になったら、商工会議所などの無料PCサンプル問題を1回だけパソコンで触っておくと当日さらに安心です！
+        </div>
+
         <div class="welcome-edit-panel" id="welcome-edit-panel" hidden>
           <h3 class="section-title" style="font-size:14px;margin-bottom:10px;">✏️ 応援メッセージを編集（贈り主用）</h3>
           <div class="gift-form-grid">
@@ -354,9 +358,29 @@
         </div>
 
         <div class="welcome-footer">
-          <button type="button" class="btn btn-ghost btn-sm" id="toggle-gift-edit-btn">✏️ メッセージを編集</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" id="toggle-gift-edit-btn">✏️ メッセージを編集</button>
+            <button type="button" class="btn btn-outline btn-sm" id="welcome-install-btn">📲 ホーム画面に追加</button>
+          </div>
           <button type="button" class="btn btn-primary btn-lg" id="welcome-start-btn">さっそくはじめる！</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ホーム画面追加ガイドモーダル -->
+  <div class="modal-backdrop" id="install-modal" hidden>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+      <div class="modal-header">
+        <div>
+          <span class="back-pill">📲 アプリのように全画面＆オフライン</span>
+          <h2 id="install-modal-title">ホーム画面に追加する方法</h2>
+        </div>
+        <button class="icon-close-btn" id="close-install-modal-btn" type="button" aria-label="閉じる">✕</button>
+      </div>
+      <div class="modal-body" id="install-modal-body"></div>
+      <div class="install-modal-footer">
+        <button type="button" class="btn btn-primary" id="ok-install-modal-btn">わかりました</button>
       </div>
     </div>
   </div>

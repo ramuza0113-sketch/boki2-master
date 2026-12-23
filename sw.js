@@ -1,4 +1,4 @@
-const CACHE_NAME = "boki2-master-pwa-v1";
+const CACHE_NAME = "boki2-master-pwa-v2";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",

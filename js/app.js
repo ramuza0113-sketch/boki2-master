@@ -159,6 +159,127 @@
   let calcJustEvaluated = false;
   let lastFocusedAmountInput = null;
 
+  // PWA install / in-app browser state
+  let deferredInstallPrompt = null;
+  let hideInAppBanner = false;
+
+  function isStandaloneMode() {
+    return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  }
+
+  function detectInstallEnv() {
+    const ua = navigator.userAgent || "";
+    const isLine = /\bLine\//i.test(ua);
+    const isInApp = isLine || /\b(FBAN|FBAV|Instagram)\b/i.test(ua);
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isAndroid = /Android/i.test(ua);
+    return { isLine, isInApp, isIOS, isAndroid };
+  }
+
+  function syncInstallButtons() {
+    const hide = isStandaloneMode() || location.protocol === "file:";
+    const wBtn = $("#welcome-install-btn");
+    if (wBtn) wBtn.hidden = hide;
+  }
+
+  function openInstallModal() {
+    const env = detectInstallEnv();
+    const body = $("#install-modal-body");
+    if (!body) return;
+    if (env.isInApp) {
+      body.innerHTML = `
+        <p class="install-guide-lead">まずは標準ブラウザ（Safari / Chrome）で開きましょう</p>
+        <div class="install-guide-steps">
+          <div class="install-step-card">
+            <div class="install-step-icon">🧭</div>
+            <div class="install-step-content">
+              <strong>STEP 1：Safari / Chrome で開く</strong>
+              <p>画面右下（または右上メニュー）の「<strong>ブラウザで開く</strong>」をタップしてください。<br/>※アプリ内ブラウザのままだと学習記録が引き継がれません。</p>
+            </div>
+          </div>
+          <div class="install-step-card">
+            <div class="install-step-icon">📲</div>
+            <div class="install-step-content">
+              <strong>STEP 2：ホーム画面に追加</strong>
+              <p>標準ブラウザで開いたら、もう一度「<strong>📲 ホーム画面に追加</strong>」を押すか、共有ボタン「［↑］」→「<strong>＋ ホーム画面に追加</strong>」をタップすれば完了です！</p>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="button" class="btn btn-outline btn-sm" id="copy-current-url-btn">🔗 今のURLをコピーする</button>
+        </div>
+      `;
+    } else if (env.isIOS) {
+      body.innerHTML = `
+        <p class="install-guide-lead">iPhone / iPad はあと2タップで追加できます！</p>
+        <div class="install-guide-steps">
+          <div class="install-step-card">
+            <div class="install-step-icon">↑</div>
+            <div class="install-step-content">
+              <strong>STEP 1：共有ボタンをタップ</strong>
+              <p>画面の下（iPadは右上）にある共有アイコン「<strong>［↑］（四角から上矢印）</strong>」をタップします。</p>
+            </div>
+          </div>
+          <div class="install-step-card">
+            <div class="install-step-icon">＋</div>
+            <div class="install-step-content">
+              <strong>STEP 2：「ホーム画面に追加」を選択</strong>
+              <p>メニューを少し下にスクロールして「<strong>ホーム画面に追加</strong>」→ 右上の「<strong>追加</strong>」を押すと、ホーム画面にアイコンが並びます！</p>
+            </div>
+          </div>
+        </div>
+      `;
+    } else {
+      body.innerHTML = `
+        <p class="install-guide-lead">ブラウザのメニューからアプリとして追加できます！</p>
+        <div class="install-guide-steps">
+          <div class="install-step-card">
+            <div class="install-step-icon">⋮</div>
+            <div class="install-step-content">
+              <strong>STEP 1：ブラウザ右上のメニューを開く</strong>
+              <p>Chrome / Edge などの右上にある「<strong>⋮</strong>（または <strong>…</strong>）」をタップします。</p>
+            </div>
+          </div>
+          <div class="install-step-card">
+            <div class="install-step-icon">📲</div>
+            <div class="install-step-content">
+              <strong>STEP 2：「ホーム画面に追加」を選択</strong>
+              <p>「<strong>アプリをインストール</strong>」または「<strong>ホーム画面に追加</strong>」を押すと、全画面＆オフラインで使えるようになります。</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    $("#install-modal").hidden = false;
+  }
+
+  function handleInstallClick() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.finally(() => {
+        deferredInstallPrompt = null;
+        syncInstallButtons();
+        if (currentView === "home") renderCurrentView();
+      });
+    } else {
+      openInstallModal();
+    }
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    syncInstallButtons();
+    if (currentView === "home") renderCurrentView();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    showToast("🎉 ホーム画面にアプリを追加しました！");
+    syncInstallButtons();
+    if (currentView === "home") renderCurrentView();
+  });
+
   // DOM shortcuts
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -527,7 +648,24 @@
           ? "いよいよ試験当日！"
           : `試験日から ${Math.abs(daysLeft)}日経過`;
 
+    const env = detectInstallEnv();
+    const showInAppBanner = env.isInApp && !isStandaloneMode() && !hideInAppBanner;
+    const showInstallBtn = !isStandaloneMode() && location.protocol !== "file:";
+
     return `
+      ${showInAppBanner ? `
+        <div class="inapp-warn-banner" role="alert">
+          <div class="inapp-warn-text">
+            <strong>💡 ${env.isLine ? "LINE" : "アプリ"}内ブラウザで開いています。</strong><br/>
+            右下の🧭（ブラウザで開く）からSafari / Chromeで開いてホーム画面に追加すると、学習記録がずっと残ります！
+          </div>
+          <div class="inapp-warn-actions">
+            <button type="button" class="btn btn-primary btn-sm" data-open-install="1">手順を見る</button>
+            <button type="button" class="icon-close-btn" id="dismiss-inapp-warn-btn" aria-label="案内を閉じる">✕</button>
+          </div>
+        </div>
+      ` : ""}
+
       <section class="hero-banner">
         <div>
           <div class="hero-eyebrow">3級未受験・知識ゼロ対応オールインワン</div>
@@ -552,7 +690,10 @@
             <input type="date" id="exam-date-input" value="${esc(state.examDate || "")}" aria-label="目標試験日" />
           </label>
         </div>
-        <button type="button" class="gift-reopen-btn" id="open-welcome-btn">💌 応援カード</button>
+        <div class="motivation-actions">
+          ${showInstallBtn ? `<button type="button" class="install-app-btn" data-open-install="1">📲 ホーム画面に追加</button>` : ""}
+          <button type="button" class="gift-reopen-btn" id="open-welcome-btn">💌 応援カード</button>
+        </div>
       </section>
 
       <section class="stats-grid">
@@ -1869,6 +2010,12 @@
       return;
     }
 
+    const installBtn = e.target.closest("[data-open-install]");
+    if (installBtn) {
+      handleInstallClick();
+      return;
+    }
+
     const addPrereqBtn = e.target.closest("[data-add-prereq-review]");
     if (addPrereqBtn) {
       const ids = addPrereqBtn.dataset.addPrereqReview.split(",").filter(Boolean);
@@ -2149,6 +2296,26 @@
       case "close-celeb-modal-btn":
         $("#celebration-modal").hidden = true;
         break;
+      case "welcome-install-btn":
+        handleInstallClick();
+        break;
+      case "close-install-modal-btn":
+      case "ok-install-modal-btn":
+        $("#install-modal").hidden = true;
+        break;
+      case "dismiss-inapp-warn-btn":
+        hideInAppBanner = true;
+        renderCurrentView();
+        break;
+      case "copy-current-url-btn":
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(location.href)
+            .then(() => showToast("🔗 URLをコピーしました！Safari等に貼り付けてね"))
+            .catch(() => showToast("アドレスバーからURLをコピーしてください"));
+        } else {
+          showToast("アドレスバーからURLをコピーしてください");
+        }
+        break;
       case "close-data-modal-btn":
         $("#data-modal").hidden = true;
         break;
@@ -2182,6 +2349,7 @@
 
   // Initialize
   tryLoadGiftFromHash();
+  syncInstallButtons();
   $("#memo-textarea").value = state.memo || "";
   renderFiveElemList("");
   updateGlobalChrome();
