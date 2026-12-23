@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="55%" stop-color="#4338ca" />
+      <stop offset="100%" stop-color="#0f766e" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)" />
+  <rect x="64" y="64" width="384" height="384" rx="80" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.28)" stroke-width="6" />
+  <text x="256" y="298" text-anchor="middle" font-family="Hiragino Sans, Yu Gothic UI, Meiryo, sans-serif" font-size="188" font-weight="900" fill="#ffffff" letter-spacing="-6">簿2</text>
+  <circle cx="386" cy="134" r="46" fill="#10b981" stroke="#ffffff" stroke-width="8" />
+  <path d="M366 135 l14 14 l26 -28" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
