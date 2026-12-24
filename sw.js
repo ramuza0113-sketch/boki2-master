@@ -1,4 +1,4 @@
-const CACHE_NAME = "boki2-master-pwa-v2";
+const CACHE_NAME = "boki2-master-pwa-v3";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -43,7 +43,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: "no-cache" })
       .then((response) => {
         if (response && response.ok) {
           const clone = response.clone();
