@@ -1352,7 +1352,10 @@
             <button type="button" class="btn btn-ghost btn-sm" id="exit-quiz-btn">← 一覧へ戻る</button>
             <div style="font-size:15px;font-weight:800;margin-top:4px;">${esc(s.title)}</div>
           </div>
-          <span class="pill primary">第 ${s.index + 1} 問 / ${s.questions.length} 問</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" data-open-scratchpad="1">✏️ 計算メモ</button>
+            <span class="pill primary">第 ${s.index + 1} 問 / ${s.questions.length} 問</span>
+          </div>
         </div>
 
         <article class="question-card">
@@ -1720,7 +1723,10 @@
           <button type="button" class="btn btn-outline btn-sm" id="toggle-mock-pause-btn">${mockSession.paused ? "▶ 再開" : "⏸ 一時停止"}</button>
           <button type="button" class="btn btn-ghost btn-sm" id="toggle-mock-flag-btn">${mockSession.flags[sec.id] ? "🚩 見直しフラグ解除" : "🏳 この大問にフラグ"}</button>
         </div>
-        <button type="button" class="btn btn-success btn-sm" id="submit-mock-btn">採点して提出する</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" data-open-scratchpad="1">✏️ 計算メモ</button>
+          <button type="button" class="btn btn-success btn-sm" id="submit-mock-btn">採点して提出する</button>
+        </div>
       </div>
       <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">受験中：${esc(activeExam.title)}</div>
       <div class="exam-tabs">${tabs}</div>
@@ -1989,6 +1995,12 @@
     const goView = e.target.closest("[data-go-view]");
     if (goView) {
       navigate(goView.dataset.goView);
+      return;
+    }
+
+    const scratchBtn = e.target.closest("[data-open-scratchpad]");
+    if (scratchBtn) {
+      if (window.BokiHandwriting) window.BokiHandwriting.toggle();
       return;
     }
 
@@ -2262,15 +2274,8 @@
           showToast("先に金額の入力欄をクリックしてください");
         }
         break;
-      case "toggle-memo-btn": {
-        const p = $("#memo-panel");
-        p.hidden = !p.hidden;
-        e.target.closest(".tool-btn")?.classList.toggle("active", !p.hidden);
-        break;
-      }
-      case "close-memo-btn":
-        $("#memo-panel").hidden = true;
-        $("#toggle-memo-btn").classList.remove("active");
+      case "toggle-draw-btn":
+        if (window.BokiHandwriting) window.BokiHandwriting.toggle();
         break;
       case "clear-memo-btn":
         $("#memo-textarea").value = "";

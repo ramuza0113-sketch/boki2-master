@@ -1,4 +1,4 @@
-const CACHE_NAME = "boki2-master-pwa-v3";
+const CACHE_NAME = "boki2-master-pwa-v4";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -19,6 +19,7 @@ const PRECACHE_ASSETS = [
   "./js/questions-extra-s4-s5.js",
   "./js/questions-extra-new5.js",
   "./js/mock-exam.js",
+  "./js/handwriting.js",
   "./js/app.js"
 ];
 

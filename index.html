@@ -76,14 +76,14 @@
           <h1 class="topbar-title" id="topbar-title">ホーム</h1>
         </div>
         <div class="topbar-tools">
+          <button class="tool-btn" id="toggle-draw-btn" type="button" title="計算メモ（手書き方眼ノート＆テキスト）">
+            <span aria-hidden="true">✏️</span><span class="tool-label">計算メモ</span>
+          </button>
           <button class="tool-btn" id="toggle-five-elem-btn" type="button" title="5要素の左右増減マップ">
             <span aria-hidden="true">🧭</span><span class="tool-label">5要素ナビ</span>
           </button>
           <button class="tool-btn" id="toggle-calc-btn" type="button" title="簿記電卓">
             <span aria-hidden="true">🧮</span><span class="tool-label">電卓</span>
-          </button>
-          <button class="tool-btn" id="toggle-memo-btn" type="button" title="下書きメモ">
-            <span aria-hidden="true">📝</span><span class="tool-label">メモ</span>
           </button>
           <button class="tool-btn icon-only" id="toggle-theme-btn" type="button" title="テーマ切替" aria-label="ライト/ダークテーマ切替">
             <span id="theme-icon" aria-hidden="true">🌙</span>
@@ -228,20 +228,52 @@
     </div>
   </section>
 
-  <!-- 下書きメモ フローティングパネル -->
-  <section class="floating-panel memo-panel" id="memo-panel" aria-label="下書きメモ" hidden>
-    <div class="panel-header">
-      <span>📝 下書きメモ（自動保存）</span>
-      <button class="icon-close-btn" id="close-memo-btn" type="button" aria-label="メモを閉じる">✕</button>
+  <!-- 統合・計算メモパネル（方眼手書き ＆ テキスト切替） -->
+  <section class="scratchpad-panel" id="scratchpad-panel" aria-label="計算メモ用紙" hidden>
+    <div class="sp-header">
+      <div class="sp-tabs" role="tablist">
+        <button type="button" class="sp-tab active" id="sp-tab-draw" role="tab" aria-selected="true">✏️ 手書き</button>
+        <button type="button" class="sp-tab" id="sp-tab-text" role="tab" aria-selected="false">⌨️ テキスト</button>
+      </div>
+      <div class="sp-header-actions">
+        <button type="button" class="sp-size-btn" id="sp-size-btn" title="用紙の広さを切り替え">⤢ 広く</button>
+        <button type="button" class="draw-tool-btn draw-close-btn" id="draw-close-btn" title="計算メモを閉じる">✕ 閉じる</button>
+      </div>
     </div>
-    <div class="memo-templates">
-      <button class="btn btn-chip" data-memo-tpl="t_account" type="button">＋T字勘定</button>
-      <button class="btn btn-chip" data-memo-tpl="box" type="button">＋原価ボックス</button>
-      <button class="btn btn-chip" data-memo-tpl="timetable" type="button">＋タイムテーブル</button>
-      <button class="btn btn-chip danger-chip" id="clear-memo-btn" type="button">消去</button>
+
+    <!-- 手書き方眼モード -->
+    <div class="sp-pane" id="sp-pane-draw">
+      <div id="draw-toolbar" class="sp-draw-tools" role="toolbar" aria-label="手書きツール">
+        <button type="button" class="draw-color-btn active" data-draw-color="#111827" title="黒ペン" aria-label="黒ペン">
+          <span class="color-dot" style="background:#111827;"></span>
+        </button>
+        <button type="button" class="draw-color-btn" data-draw-color="#2563eb" title="青ペン" aria-label="青ペン">
+          <span class="color-dot" style="background:#2563eb;"></span>
+        </button>
+        <button type="button" class="draw-color-btn" data-draw-color="#dc2626" title="赤ペン" aria-label="赤ペン">
+          <span class="color-dot" style="background:#dc2626;"></span>
+        </button>
+        <button type="button" class="draw-tool-btn" id="draw-eraser-btn" title="消しゴム">🧽 消しゴム</button>
+        <button type="button" class="draw-tool-btn" id="draw-undo-btn" title="1つ戻す" disabled>↩ 戻す</button>
+        <button type="button" class="draw-tool-btn" id="draw-clear-btn" title="全消去">🗑 全消去</button>
+      </div>
+      <div class="sp-canvas-wrap" id="sp-canvas-wrap">
+        <div class="sp-watermark" id="sp-watermark">ここに指やApple Pencilで計算・T字勘定を書けます<br/>（上の問題はそのまま操作OK）</div>
+        <canvas id="handwriting-canvas" class="sp-canvas" aria-label="手書き計算メモキャンバス"></canvas>
+      </div>
     </div>
-    <label class="sr-only" for="memo-textarea">下書きメモ入力欄</label>
-    <textarea id="memo-textarea" class="memo-textarea" placeholder="計算過程・仕訳メモ・T字勘定などを自由に書いてください（自動保存されます）。"></textarea>
+
+    <!-- テキスト入力モード（自動保存） -->
+    <div class="sp-pane" id="sp-pane-text" hidden>
+      <div class="memo-templates">
+        <button class="btn btn-chip" data-memo-tpl="t_account" type="button">＋T字勘定</button>
+        <button class="btn btn-chip" data-memo-tpl="box" type="button">＋原価ボックス</button>
+        <button class="btn btn-chip" data-memo-tpl="timetable" type="button">＋タイムテーブル</button>
+        <button class="btn btn-chip danger-chip" id="clear-memo-btn" type="button">消去</button>
+      </div>
+      <label class="sr-only" for="memo-textarea">下書きメモ入力欄</label>
+      <textarea id="memo-textarea" class="memo-textarea sp-textarea" placeholder="計算過程・仕訳メモ・T字勘定などを自由に書いてください（自動保存されます）。"></textarea>
+    </div>
   </section>
 
   <!-- 用語タップ辞書ポップオーバー -->
@@ -321,7 +353,7 @@
             <div class="welcome-step-item">
               <div class="ws-num">STEP 2</div>
               <strong>すぐテストで試す</strong>
-              <p>「自信なし」チェック付き。右上の🧮電卓・🧭5要素ナビはいつでも使えます。</p>
+              <p>「自信なし」チェック付き。右上の✏️計算メモ（手書き方眼シート）・🧮電卓・🧭5要素ナビはいつでも使えます。</p>
             </div>
             <div class="welcome-step-item">
               <div class="ws-num">STEP 3</div>
@@ -414,6 +446,7 @@
   <script defer src="js/questions-extra-s4-s5.js"></script>
   <script defer src="js/questions-extra-new5.js"></script>
   <script defer src="js/mock-exam.js"></script>
+  <script defer src="js/handwriting.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

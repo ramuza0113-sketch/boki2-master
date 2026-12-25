@@ -310,7 +310,7 @@ button {
   height: var(--topbar-h);
   position: sticky;
   top: 0;
-  z-index: 25;
+  z-index: 42;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   padding: 0 24px;
@@ -2663,4 +2663,245 @@ button {
   .gift-form-grid { grid-template-columns: 1fr; }
   .topbar-tools { gap: 5px; }
   .tool-btn.icon-only { width: 32px; height: 32px; }
+}
+
+/* =========================================================
+   統合・計算メモパネル（方眼手書きシート ＆ テキスト切替）
+   ========================================================= */
+.draw-color-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.draw-color-btn.active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft);
+}
+
+.color-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: block;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+.draw-tool-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.draw-tool-btn.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.draw-tool-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.draw-tool-btn.draw-close-btn {
+  padding: 0 11px;
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #dc2626;
+}
+
+.tool-btn.draw-active-topbtn,
+.tool-btn.draw-active-topbtn:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.tool-label-force {
+  display: inline;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.scratchpad-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44vh;
+  min-height: 250px;
+  max-height: 440px;
+  z-index: 46;
+  background: var(--surface);
+  border-top: 2px solid var(--primary);
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.18);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (min-width: 901px) {
+  .scratchpad-panel {
+    left: var(--sidebar-w);
+  }
+}
+
+.scratchpad-panel.expanded {
+  height: 74vh;
+  max-height: 760px;
+}
+
+body.scratchpad-open .main-content {
+  padding-bottom: 50vh !important;
+}
+
+.sp-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-3);
+  flex-shrink: 0;
+}
+
+.sp-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sp-tab {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sp-tab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.sp-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sp-size-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sp-pane {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sp-draw-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  flex-shrink: 0;
+}
+
+.sp-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(to right, rgba(37, 99, 235, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 99, 235, 0.09) 1px, transparent 1px);
+  background-size: 20px 20px;
+  overflow: hidden;
+}
+
+[data-theme="dark"] .sp-canvas-wrap {
+  background-color: #0f172a;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+}
+
+.sp-watermark {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 16px;
+  color: var(--text-subtle);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sp-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.sp-textarea {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+  resize: none;
+  font-size: 15px;
+}
+
+@media (max-width: 640px) {
+  .draw-tool-btn {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+  .draw-color-btn {
+    width: 30px;
+    height: 30px;
+  }
 }
