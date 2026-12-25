@@ -430,7 +430,7 @@ window.BokiApp.questions = window.BokiApp.questions || [];
             { label: "税引前当期純利益", answer: ord + spGain - spLoss, unit: "円" },
             { label: "当期純利益", answer: ord + spGain - spLoss - tax, unit: "円" }
           ],
-          explanation: `税引前＝${fmt(ord)}＋${fmt(spGain)}−${fmt(spLoss)}＝${fmt(ord + spGain - spLoss)}円。当期純利益＝そこから税金 ${fmt(tax)}円 を引きます。`,
+          explanation: `税引前＝${fmt(ord)}＋${fmt(spGain)}−${fmt(spLoss)}＝${fmt(ord + spGain - spLoss)}円。当期純利益＝${fmt(ord + spGain - spLoss)}−${fmt(tax)}＝${fmt(ord + spGain - spLoss - tax)}円。`,
           commonMistake: "特別損益のあとで法人税等を引きます。"
         };
       }

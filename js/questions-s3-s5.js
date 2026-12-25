@@ -16,10 +16,10 @@ window.BokiApp.questions = window.BokiApp.questions || [];
       id: "q-3-1-1", lessonId: "3-1", stage: 3, level: 1, type: "choice",
       tags: ["商業簿記", "銀行勘定調整表"], prerequisiteLessons: ["3-1"],
       question: "次のうち、決算で会社側の「修正仕訳が必要なもの」はどれですか？",
-      options: ["未取立小切手", "時間外預入", "振込入金があったが会社に連絡未通知だったもの", "銀行側の記帳ミス"],
+      options: ["未取付小切手", "時間外預入", "振込入金があったが会社に連絡未通知だったもの", "銀行側の記帳ミス"],
       answerIndex: 2,
-      explanation: "[[銀行勘定調整表]]で修正仕訳が必要なのは「会社側の調整項目」だけです。未取立小切手・時間外預入・銀行ミスは銀行側の問題なので仕訳不要です。",
-      commonMistake: "「未取立小切手」はよく仕訳ありのひっかけに出ます。銀行側調整なので仕訳不要！"
+      explanation: "[[銀行勘定調整表]]で修正仕訳が必要なのは「会社側の調整項目」だけです。未取付小切手・時間外預入・銀行ミスは銀行側の問題なので仕訳不要です。",
+      commonMistake: "「未取付小切手」はよく仕訳ありのひっかけに出ます。銀行側調整なので仕訳不要！"
     },
     {
       id: "q-3-1-2", lessonId: "3-1", stage: 3, level: 2, type: "journal",
@@ -306,7 +306,7 @@ window.BokiApp.questions = window.BokiApp.questions || [];
           ],
           credit: [{ account: "繰越商品", amount: lossQty + lossVal }],
           explanation: `棚卸減耗損＝(${bookQ}−${realQ})個×@${fmt(cost)}＝${fmt(lossQty)}円。商品評価損＝(${fmt(cost)}−${fmt(mkt)})円×${realQ}個＝${fmt(lossVal)}円。貸方で[[繰越商品]]を減らします。`,
-          commonMistake: "商品評価損に帳簿数量(${bookQ}個)を掛けてしまうミスに要注意！"
+          commonMistake: `商品評価損に帳簿数量(${bookQ}個)を掛けてしまうミスに要注意！`
         };
       }
     },

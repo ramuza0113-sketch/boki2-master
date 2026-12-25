@@ -753,9 +753,9 @@ window.BokiApp.questions = window.BokiApp.questions || [];
         const lowC = vUnit * lowQ + fix;
         const highC = vUnit * highQ + fix;
         return {
-          question: `高低点法：最小操業度 ${fmt(lowQ)}個（原価 ${fmt(lowC)}円）、最大操業度 ${fmt(highQ)}個（原価 ${fmt(highC)}円）。1個あたり変動費率と月間固定費を求めなさい。`,
+          question: `高低点法：最小操業度 ${fmt(lowQ)}個（原価 ${fmt(lowC)}円）、最大操業度 ${fmt(highQ)}個（原価 ${fmt(highC)}円）。1個あたり変動費と月間固定費を求めなさい。`,
           fields: [
-            { label: "1個あたり変動費率", answer: vUnit, unit: "円" },
+            { label: "1個あたり変動費", answer: vUnit, unit: "円" },
             { label: "月間固定費", answer: fix, unit: "円" }
           ],
           explanation: `変動費率＝(${fmt(highC)}−${fmt(lowC)})÷(${fmt(highQ)}−${fmt(lowQ)})＝${vUnit}円/個。固定費＝${fmt(highC)}−${vUnit}×${fmt(highQ)}＝${fmt(fix)}円。`,

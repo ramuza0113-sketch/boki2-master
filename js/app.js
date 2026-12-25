@@ -323,6 +323,7 @@
       .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
       .replace(/－/g, "-")
       .replace(/−/g, "-")
+      .replace(/^[△▲]/, "-")
       .replace(/[,，\s円%]/g, "");
     if (norm === "" || norm === "-") return NaN;
     return Number(norm);
@@ -1028,7 +1029,7 @@
   }
 
   function renderJournalInputHTML(prefix, q, savedAns, disabled) {
-    const rows = q.maxRows || 2;
+    const rows = Math.max(q.maxRows || 2, (q.debit || []).length, (q.credit || []).length);
     const debitRows = [];
     const creditRows = [];
     const opts = (selected) =>
@@ -1305,6 +1306,7 @@
           <div class="num-field-card">
             <label class="num-field-label" for="quiz-num-${i}">${esc(f.label)}</label>
             <div class="num-field-input-wrap">
+              <button type="button" class="num-sign-btn" data-toggle-sign="quiz-num-${i}" title="プラス／マイナス（△不利差異）切替" aria-label="プラスマイナス切替" ${sub ? "disabled" : ""}>±</button>
               <input id="quiz-num-${i}" type="text" inputmode="decimal" class="form-input amount-input quiz-num-input" data-num-idx="${i}" value="${esc(ans.values?.[i] ?? "")}" placeholder="数値を入力" ${sub ? "disabled" : ""} />
               <span class="num-unit">${esc(f.unit || "")}</span>
             </div>
@@ -1704,6 +1706,7 @@
             <div class="num-field-card">
               <label class="num-field-label" for="mock-${esc(it.id)}-${idx}">${esc(f.label)}</label>
               <div class="num-field-input-wrap">
+                <button type="button" class="num-sign-btn" data-toggle-sign="mock-${esc(it.id)}-${idx}" title="プラス／マイナス（△不利差異）切替" aria-label="プラスマイナス切替">±</button>
                 <input id="mock-${esc(it.id)}-${idx}" type="text" inputmode="decimal" class="form-input amount-input mock-num-input" data-item-id="${esc(it.id)}" data-num-idx="${idx}" value="${esc(ans.values?.[idx] ?? "")}" placeholder="金額・数値" />
                 <span class="num-unit">${esc(f.unit || "")}</span>
               </div>
@@ -2035,6 +2038,21 @@
     const startQuiz = e.target.closest("[data-start-unit-quiz]");
     if (startQuiz) {
       startUnitQuiz(startQuiz.dataset.startUnitQuiz, false);
+      return;
+    }
+
+    const toggleSignBtn = e.target.closest("[data-toggle-sign]");
+    if (toggleSignBtn) {
+      const targetId = toggleSignBtn.dataset.toggleSign;
+      const inp = document.getElementById(targetId);
+      if (inp && !inp.disabled) {
+        const v = String(inp.value || "").trim().replace(/^[△▲−－]/, "-");
+        if (v === "" || v === "0") inp.value = "-";
+        else if (v.startsWith("-")) inp.value = v.slice(1);
+        else inp.value = "-" + v;
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+        inp.focus();
+      }
       return;
     }
 

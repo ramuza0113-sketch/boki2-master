@@ -25,7 +25,7 @@ window.BokiApp.questions = window.BokiApp.questions || [];
           debit: [{ account: "当座預金", amount: amt }],
           credit: [{ account: "買掛金", amount: amt }],
           explanation: `相手に渡していないため、振出時の仕訳（買掛金 / 当座預金）を取り消す逆仕訳を行います。`,
-          commonMistake: "「未取立小切手（相手に出したが未換金）」は仕訳不要ですが、「未渡小切手」は修正仕訳が必要です！"
+          commonMistake: "「未取付小切手（相手に出したが未換金）」は仕訳不要ですが、「未渡小切手」は修正仕訳が必要です！"
         };
       }
     },
@@ -51,14 +51,14 @@ window.BokiApp.questions = window.BokiApp.questions || [];
       accountChoices: ["買掛金", "当座預金", "売掛金", "現金", "雑損"],
       maxRows: 1,
       generator: function (useShuffle) {
-        const wrong = 54000, right = 45000;
+        const [wrong, right] = pick([[54000, 45000], [72000, 27000], [83000, 38000], [64000, 46000]], useShuffle);
         const diff = wrong - right;
         return {
           question: `買掛金の支払いとして小切手 ${fmt(right)}円 を振り出した際、会社帳簿に誤って ${fmt(wrong)}円 と記帳していた。修正仕訳を答えなさい。`,
           debit: [{ account: "当座預金", amount: diff }],
           credit: [{ account: "買掛金", amount: diff }],
           explanation: `当座預金と買掛金を ${fmt(diff)}円 多めに減らしすぎていたので、逆仕訳で戻します。`,
-          commonMistake: "差額の${fmt(diff)}円だけを戻すのがポイントです。"
+          commonMistake: `差額の${fmt(diff)}円だけを戻すのがポイントです。`
         };
       }
     },
@@ -71,10 +71,10 @@ window.BokiApp.questions = window.BokiApp.questions || [];
         const uncashed = 50000;
         const correct = bank + timeOut - uncashed;
         return {
-          question: `銀行残高証明書の残高が ${fmt(bank)}円。時間外預入が ${fmt(timeOut)}円、未取立小切手が ${fmt(uncashed)}円 あるとき、正しい当座預金残高（B/S計上額）を求めなさい。`,
+          question: `銀行残高証明書の残高が ${fmt(bank)}円。時間外預入が ${fmt(timeOut)}円、未取付小切手が ${fmt(uncashed)}円 あるとき、正しい当座預金残高（B/S計上額）を求めなさい。`,
           fields: [{ label: "正しい当座預金残高", answer: correct, unit: "円" }],
-          explanation: `銀行残高 ${fmt(bank)} ＋ 時間外預入 ${fmt(timeOut)} − 未取立小切手 ${fmt(uncashed)} ＝ ${fmt(correct)}円。`,
-          commonMistake: "時間外預入はプラス、未取立小切手はマイナス！"
+          explanation: `銀行残高 ${fmt(bank)} ＋ 時間外預入 ${fmt(timeOut)} − 未取付小切手 ${fmt(uncashed)} ＝ ${fmt(correct)}円。`,
+          commonMistake: "時間外預入はプラス、未取付小切手はマイナス！"
         };
       }
     },
@@ -597,7 +597,7 @@ window.BokiApp.questions = window.BokiApp.questions || [];
             { account: "為替差損益", amount: book - paid }
           ],
           explanation: `円高により ${fmt(book - paid)}円 安く払えたため、貸方に「為替差損益」（収益）が計上されます。`,
-          commonMistake: "買掛金は帳簿価額（${fmt(book)}円）のまま全額借方で消します。"
+          commonMistake: `買掛金は帳簿価額（${fmt(book)}円）のまま全額借方で消します。`
         };
       }
     },
@@ -614,7 +614,7 @@ window.BokiApp.questions = window.BokiApp.questions || [];
           debit: [{ account: "仕入", amount: usd * fwd }],
           credit: [{ account: "買掛金", amount: usd * fwd }],
           explanation: `[[為替予約]]（振当処理）を同時に付した場合は、最初から「予約レート（${fwd}円）」で仕入と買掛金を確定させます。`,
-          commonMistake: "直物レート（140円）ではなく予約レート（${fwd}円）を使います！"
+          commonMistake: `直物レート（140円）ではなく予約レート（${fwd}円）を使います！`
         };
       }
     },
