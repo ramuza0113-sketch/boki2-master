@@ -178,6 +178,9 @@
   let calcExpr = "";
   let calcDisplay = "0";
   let calcJustEvaluated = false;
+  let calcPendingOp = null;
+  let calcRunningVal = null;
+  let calcChainHistory = "";
   let lastFocusedAmountInput = null;
 
   // PWA install / in-app browser state
@@ -1807,11 +1810,22 @@
     $("#calc-display").textContent = calcDisplay;
   }
 
+  function evalCalcPair(a, op, b) {
+    if (op === "+") return a + b;
+    if (op === "-") return a - b;
+    if (op === "*") return a * b;
+    if (op === "/") return b === 0 ? Infinity : a / b;
+    return b;
+  }
+
   function handleCalcKey(k) {
     if (k === "C") {
       calcExpr = "";
       calcDisplay = "0";
       calcJustEvaluated = false;
+      calcPendingOp = null;
+      calcRunningVal = null;
+      calcChainHistory = "";
     } else if (k === "BS") {
       if (calcJustEvaluated) {
         calcDisplay = "0";
@@ -1820,7 +1834,35 @@
         calcDisplay = calcDisplay.length > 1 ? calcDisplay.slice(0, -1) : "0";
       }
     } else if (["+", "-", "*", "/"].includes(k)) {
-      calcExpr = `${calcDisplay} ${k} `;
+      if (calcDisplay === "エラー") return;
+      const cur = parseFloat(calcDisplay);
+      if (calcPendingOp !== null && calcRunningVal !== null) {
+        if (calcJustEvaluated) {
+          // Consecutive operator press: switch operator without doubling operand
+          calcPendingOp = k;
+          calcExpr = `${calcChainHistory} ${k} `;
+        } else {
+          const nextVal = evalCalcPair(calcRunningVal, calcPendingOp, cur);
+          if (!isFinite(nextVal)) {
+            calcDisplay = "エラー";
+            calcExpr = "";
+            calcPendingOp = null;
+            calcRunningVal = null;
+            calcChainHistory = "";
+          } else {
+            calcRunningVal = Number(nextVal.toPrecision(12));
+            calcDisplay = String(calcRunningVal);
+            calcChainHistory = `${calcChainHistory} ${calcPendingOp} ${cur}`;
+            calcPendingOp = k;
+            calcExpr = `${calcChainHistory} ${k} `;
+          }
+        }
+      } else {
+        calcRunningVal = isNaN(cur) ? 0 : cur;
+        calcChainHistory = String(calcRunningVal);
+        calcPendingOp = k;
+        calcExpr = `${calcChainHistory} ${k} `;
+      }
       calcJustEvaluated = true;
     } else if (k === "%") {
       const num = parseFloat(calcDisplay);
@@ -1828,24 +1870,24 @@
         calcDisplay = String(Number((num / 100).toPrecision(12)));
       }
     } else if (k === "=") {
-      if (!calcExpr) return;
-      const full = calcExpr + calcDisplay;
-      try {
-        // Safe arithmetic evaluation of digits, dots, operators only
-        if (!/^[\d+\-*/.\s()]+$/.test(full)) return;
-        const result = Function(`"use strict"; return (${full});`)();
-        if (isFinite(result)) {
-          calcExpr = `${full} =`;
-          calcDisplay = String(Number(result.toPrecision(12)));
-        } else {
-          calcDisplay = "エラー";
-        }
-      } catch (e) {
+      if (calcPendingOp === null || calcRunningVal === null || calcDisplay === "エラー") return;
+      const cur = parseFloat(calcDisplay);
+      const full = `${calcChainHistory} ${calcPendingOp} ${isNaN(cur) ? 0 : cur}`;
+      const result = evalCalcPair(calcRunningVal, calcPendingOp, isNaN(cur) ? 0 : cur);
+      if (isFinite(result)) {
+        calcExpr = `${full} =`;
+        calcDisplay = String(Number(result.toPrecision(12)));
+      } else {
+        calcExpr = "";
         calcDisplay = "エラー";
       }
+      calcPendingOp = null;
+      calcRunningVal = null;
+      calcChainHistory = "";
       calcJustEvaluated = true;
     } else {
       if (calcJustEvaluated || calcDisplay === "エラー") {
+        if (calcPendingOp === null) calcExpr = "";
         calcDisplay = k === "." ? "0." : (k === "00" || k === "000" ? "0" : k);
         calcJustEvaluated = false;
       } else {
