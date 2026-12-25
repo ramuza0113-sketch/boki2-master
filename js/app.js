@@ -18,6 +18,7 @@
   function defaultState() {
     return {
       theme: "light",
+      furigana: true,
       completedLessons: {}, // lessonId -> true
       progress: {}, // questionId -> { status: 'review0'|'review1'|'mastered', consecutiveCorrect, lastConfidence, attempts, lastAnsweredAt }
       mockHistory: [], // [{ date, score, total, passed, sectionScores }]
@@ -61,11 +62,13 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       const base = defaultState();
-      return migrateProgressState(Object.assign(base, parsed, {
+      const merged = Object.assign(base, parsed, {
         giftCard: Object.assign(base.giftCard, parsed.giftCard || {}),
         studyDays: parsed.studyDays || {},
         celebrated: parsed.celebrated || {}
-      }));
+      });
+      if (typeof merged.furigana !== "boolean") merged.furigana = true;
+      return migrateProgressState(merged);
     } catch (e) {
       return defaultState();
     }
@@ -368,7 +371,77 @@
     return resolved;
   }
 
-  // Convert [[用語]] into interactive glossary buttons
+  // Precompiled longest-match furigana regex & verb-conjugation guards
+  const FURIGANA_MAP = App.furiganaMap || {};
+  const FURIGANA_VERB_GUARDS = {};
+  Object.entries(App.furiganaVerbGuards || {}).forEach(([k, pat]) => {
+    try {
+      FURIGANA_VERB_GUARDS[k] = new RegExp(`^${pat}`);
+    } catch (e) {
+      // ignore invalid guard pattern
+    }
+  });
+  const FURIGANA_KEYS = Object.keys(FURIGANA_MAP).sort((a, b) => b.length - a.length);
+  const FURIGANA_REGEX = FURIGANA_KEYS.length
+    ? new RegExp(FURIGANA_KEYS.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g")
+    : null;
+
+  function renderFuriganaOnly(text) {
+    if (text === null || text === undefined) return "";
+    const raw = String(text);
+    if (!state.furigana || !FURIGANA_REGEX) {
+      return esc(raw).replace(/\n/g, "<br/>");
+    }
+    FURIGANA_REGEX.lastIndex = 0;
+    let out = "";
+    let lastIndex = 0;
+    let m;
+    while ((m = FURIGANA_REGEX.exec(raw)) !== null) {
+      const start = m.index;
+      const word = m[0];
+      const nextChar = raw.charAt(start + word.length);
+      const guard = FURIGANA_VERB_GUARDS[word];
+      if (guard && nextChar && guard.test(nextChar)) {
+        out += esc(raw.slice(lastIndex, start + word.length)).replace(/\n/g, "<br/>");
+        lastIndex = start + word.length;
+        continue;
+      }
+      out += esc(raw.slice(lastIndex, start)).replace(/\n/g, "<br/>");
+      const reading = FURIGANA_MAP[word];
+      out += reading
+        ? `<ruby class="boki-ruby">${esc(word)}<rt>${esc(reading)}</rt></ruby>`
+        : esc(word);
+      lastIndex = start + word.length;
+    }
+    out += esc(raw.slice(lastIndex)).replace(/\n/g, "<br/>");
+    return out;
+  }
+
+  function annotateHtmlWithFurigana(html) {
+    if (!html) return "";
+    if (!state.furigana || !FURIGANA_REGEX) return html;
+    return String(html).replace(
+      /(<svg[\s\S]*?<\/svg>|<ruby[\s\S]*?<\/ruby>|<button[\s\S]*?<\/button>|<[^>]+>)|([^<]+)/gi,
+      (full, tagOrBlock, textNode) => {
+        if (tagOrBlock) return tagOrBlock;
+        if (!textNode || !/[一-龠々]/.test(textNode)) return textNode;
+        // Preserve existing HTML entities while ruby-annotating kanji sequences
+        return textNode.replace(/(&[a-zA-Z0-9#]+;)|([^&]+)/g, (seg, ent, plain) => {
+          if (ent) return ent;
+          return renderFuriganaOnly(plain);
+        });
+      }
+    );
+  }
+
+  function formatAccountOptionLabel(acc) {
+    if (!state.furigana || !/[一-龠々]/.test(acc)) return esc(acc);
+    const reading = (App.accountReadings && App.accountReadings[acc]) || (App.glossary[acc] && App.glossary[acc].reading);
+    if (!reading) return esc(acc);
+    return `${esc(acc)}（${esc(reading)}）`;
+  }
+
+  // Convert [[用語]] into interactive glossary buttons with furigana
   function renderTextWithGlossary(text) {
     if (!text) return "";
     const parts = String(text).split(/(\[\[[^\]]+\]\])/g);
@@ -378,11 +451,11 @@
         if (m) {
           const term = m[1];
           if (App.glossary[term]) {
-            return `<button type="button" class="glossary-term" data-term="${esc(term)}">${esc(term)}</button>`;
+            return `<button type="button" class="glossary-term" data-term="${esc(term)}">${renderFuriganaOnly(term)}</button>`;
           }
-          return `<strong>${esc(term)}</strong>`;
+          return `<strong>${renderFuriganaOnly(term)}</strong>`;
         }
-        return esc(part).replace(/\n/g, "<br/>");
+        return renderFuriganaOnly(part);
       })
       .join("");
   }
@@ -390,7 +463,7 @@
   // Diagram renderer (6 types)
   function renderDiagram(d) {
     if (!d) return "";
-    const cap = d.caption ? `<div class="diagram-caption">📊 ${esc(d.caption)}</div>` : "";
+    const cap = d.caption ? `<div class="diagram-caption">📊 ${renderFuriganaOnly(d.caption)}</div>` : "";
 
     if (d.type === "five_boxes") {
       const hl = new Set(d.highlight || []);
@@ -399,20 +472,20 @@
         <div class="diagram-box">${cap}
           <div class="five-box-grid">
             <div class="fb-sheet">
-              <div class="fb-sheet-title">貸借対照表（B/S）</div>
+              <div class="fb-sheet-title">${renderFuriganaOnly("貸借対照表（B/S）")}</div>
               <div class="fb-cols">
-                <div class="fb-item asset ${cls("asset")}">資産<small>増 → 左（借方）<br/>現金・売掛金・備品</small></div>
+                <div class="fb-item asset ${cls("asset")}">${renderFuriganaOnly("資産")}<small>${renderFuriganaOnly("増 → 左（借方）")}<br/>${renderFuriganaOnly("現金・売掛金・備品")}</small></div>
                 <div class="fb-stack">
-                  <div class="fb-item liability ${cls("liability")}">負債<small>増 → 右（貸方）<br/>買掛金・借入金</small></div>
-                  <div class="fb-item equity ${cls("equity")}">純資産<small>増 → 右（貸方）<br/>資本金・利益準備金</small></div>
+                  <div class="fb-item liability ${cls("liability")}">${renderFuriganaOnly("負債")}<small>${renderFuriganaOnly("増 → 右（貸方）")}<br/>${renderFuriganaOnly("買掛金・借入金")}</small></div>
+                  <div class="fb-item equity ${cls("equity")}">${renderFuriganaOnly("純資産")}<small>${renderFuriganaOnly("増 → 右（貸方）")}<br/>${renderFuriganaOnly("資本金・利益準備金")}</small></div>
                 </div>
               </div>
             </div>
             <div class="fb-sheet">
-              <div class="fb-sheet-title">損益計算書（P/L）</div>
+              <div class="fb-sheet-title">${renderFuriganaOnly("損益計算書（P/L）")}</div>
               <div class="fb-cols">
-                <div class="fb-item expense ${cls("expense")}">費用<small>発生 → 左（借方）<br/>仕入・給料・償却費</small></div>
-                <div class="fb-item revenue ${cls("revenue")}">収益<small>発生 → 右（貸方）<br/>売上・受取利息</small></div>
+                <div class="fb-item expense ${cls("expense")}">${renderFuriganaOnly("費用")}<small>${renderFuriganaOnly("発生 → 左（借方）")}<br/>${renderFuriganaOnly("仕入・給料・償却費")}</small></div>
+                <div class="fb-item revenue ${cls("revenue")}">${renderFuriganaOnly("収益")}<small>${renderFuriganaOnly("発生 → 右（貸方）")}<br/>${renderFuriganaOnly("売上・受取利息")}</small></div>
               </div>
             </div>
           </div>
@@ -426,8 +499,10 @@
             (r) => `
             <div class="jv-row">
               <div class="jv-acc-wrap">
-                <span>${esc(r.account)}</span>
-                ${r.badge ? `<span class="pill ${esc(r.cat || "concept")}">${esc(r.badge)}</span>` : ""}
+                ${App.glossary[r.account]
+                  ? `<button type="button" class="glossary-term jv-acc-term" data-term="${esc(r.account)}">${renderFuriganaOnly(r.account)}</button>`
+                  : `<span>${renderFuriganaOnly(r.account)}</span>`}
+                ${r.badge ? `<span class="pill ${esc(r.cat || "concept")}">${renderFuriganaOnly(r.badge)}</span>` : ""}
               </div>
               <span class="jv-amount">${fmtNum(r.amount)}円</span>
             </div>`
@@ -437,11 +512,11 @@
         <div class="diagram-box">${cap}
           <div class="journal-visual">
             <div class="jv-side debit">
-              <div class="jv-head"><span>借方（左）</span><span>金額</span></div>
+              <div class="jv-head"><span>${renderFuriganaOnly("借方（左）")}</span><span>金額</span></div>
               ${renderSide(d.debit)}
             </div>
             <div class="jv-side credit">
-              <div class="jv-head"><span>貸方（右）</span><span>金額</span></div>
+              <div class="jv-head"><span>${renderFuriganaOnly("貸方（右）")}</span><span>金額</span></div>
               ${renderSide(d.credit)}
             </div>
           </div>
@@ -454,8 +529,8 @@
           (s, idx) => `
           ${idx > 0 ? `<div class="flow-arrow" aria-hidden="true">→</div>` : ""}
           <div class="flow-step">
-            <div class="flow-step-title">${esc(s.title)}</div>
-            <div class="flow-step-sub">${esc(s.sub || "")}</div>
+            <div class="flow-step-title">${renderFuriganaOnly(s.title)}</div>
+            <div class="flow-step-sub">${renderFuriganaOnly(s.sub || "")}</div>
           </div>`
         )
         .join("");
@@ -468,15 +543,15 @@
         const ac = obj.accent ? `accent-${obj.accent}` : "";
         return `
           <div class="tbox-cell ${pos} ${ac}">
-            <div class="tbox-label">${esc(obj.label || "")}</div>
-            <div class="tbox-val">${esc(obj.val || "")}</div>
-            ${obj.sub ? `<div class="tbox-sub">${esc(obj.sub)}</div>` : ""}
+            <div class="tbox-label">${renderFuriganaOnly(obj.label || "")}</div>
+            <div class="tbox-val">${renderFuriganaOnly(obj.val || "")}</div>
+            ${obj.sub ? `<div class="tbox-sub">${renderFuriganaOnly(obj.sub)}</div>` : ""}
           </div>`;
       };
       return `
         <div class="diagram-box">${cap}
           <div class="tbox-wrap">
-            <div class="tbox-title">${esc(d.title || "")}</div>
+            <div class="tbox-title">${renderFuriganaOnly(d.title || "")}</div>
             <div class="tbox-grid">
               ${cell("tl", d.tl)}${cell("tr", d.tr)}
               ${cell("bl", d.bl)}${cell("br", d.br)}
@@ -488,9 +563,9 @@
     if (d.type === "compare_cards") {
       const card = (side, obj) => `
         <div class="compare-card ${side}">
-          ${obj.badge ? `<span class="compare-badge pill ${side === "right" ? "primary" : "concept"}">${esc(obj.badge)}</span>` : ""}
-          <h4>${esc(obj.title || "")}</h4>
-          <ul>${(obj.items || []).map((it) => `<li>${esc(it)}</li>`).join("")}</ul>
+          ${obj.badge ? `<span class="compare-badge pill ${side === "right" ? "primary" : "concept"}">${renderFuriganaOnly(obj.badge)}</span>` : ""}
+          <h4>${renderFuriganaOnly(obj.title || "")}</h4>
+          <ul>${(obj.items || []).map((it) => `<li>${renderFuriganaOnly(it)}</li>`).join("")}</ul>
         </div>`;
       return `<div class="diagram-box">${cap}<div class="compare-grid">${card("left", d.left)}${card("right", d.right)}</div></div>`;
     }
@@ -590,6 +665,26 @@
 
     document.documentElement.setAttribute("data-theme", state.theme);
     $("#theme-icon").textContent = state.theme === "dark" ? "☀️" : "🌙";
+
+    document.documentElement.setAttribute("data-furigana", state.furigana ? "on" : "off");
+    const fgBtn = $("#toggle-furigana-btn");
+    if (fgBtn) {
+      fgBtn.classList.toggle("active", !!state.furigana);
+      fgBtn.setAttribute("aria-pressed", state.furigana ? "true" : "false");
+    }
+    const fgModal = $("#modal-furigana-toggle");
+    if (fgModal) {
+      fgModal.checked = !!state.furigana;
+    }
+  }
+
+  function toggleFurigana(nextVal) {
+    state.furigana = typeof nextVal === "boolean" ? nextVal : !state.furigana;
+    saveState();
+    updateGlobalChrome();
+    renderFiveElemList($("#elem-search-input")?.value || "");
+    renderCurrentView();
+    showToast(state.furigana ? "あ 専門用語のフリガナをONにしました" : "あ 専門用語のフリガナをOFFにしました");
   }
 
   function navigate(view, opts = {}) {
@@ -802,8 +897,8 @@
                 ${done ? `<span class="pill success">✓ 学習済み</span>` : ""}
               </div>
             </div>
-            <h3 class="lesson-row-title">${esc(l.title)}</h3>
-            <p class="lesson-row-sub">${esc(l.subtitle)}</p>
+            <h3 class="lesson-row-title">${renderFuriganaOnly(l.title)}</h3>
+            <p class="lesson-row-sub">${renderFuriganaOnly(l.subtitle)}</p>
             <div class="lesson-row-actions">
               <button type="button" class="btn btn-primary btn-sm" data-start-lesson="${esc(l.id)}">
                 ${done ? "もう一度学ぶ" : "講義をひらく"}
@@ -844,8 +939,8 @@
         <div class="lesson-player-header">
           <div>
             <button type="button" class="btn btn-ghost btn-sm" id="back-to-learn-list-btn">← 単元一覧に戻る</button>
-            <h2 class="lesson-player-title">${esc(lesson.id)} ${esc(lesson.title)}</h2>
-            <p class="muted-text" style="margin:0;">${esc(lesson.subtitle)}（点線の専門用語はタップで解説が出ます）</p>
+            <h2 class="lesson-player-title">${esc(lesson.id)} ${renderFuriganaOnly(lesson.title)}</h2>
+            <p class="muted-text" style="margin:0;">${renderFuriganaOnly(lesson.subtitle)}（点線の専門用語はタップで解説が出ます）</p>
           </div>
           ${isDone ? `<span class="pill success">✓ 学習済み</span>` : ""}
         </div>
@@ -856,7 +951,7 @@
 
         <article class="slide-card">
           <div class="slide-step-label">STEP ${activeSlideIndex + 1} / ${lesson.slides.length}</div>
-          <h3 class="slide-title">${esc(slide.title)}</h3>
+          <h3 class="slide-title">${renderFuriganaOnly(slide.title)}</h3>
           ${renderDiagram(slide.diagram)}
           <div class="slide-body">${renderTextWithGlossary(slide.body)}</div>
           <div class="slide-keypoint">💡 ポイント：${renderTextWithGlossary(slide.keyPoint)}</div>
@@ -1038,7 +1133,7 @@
     const opts = (selected) =>
       `<option value="">-- 科目を選択 --</option>` +
       q.accountChoices
-        .map((acc) => `<option value="${esc(acc)}" ${selected === acc ? "selected" : ""}>${esc(acc)}</option>`)
+        .map((acc) => `<option value="${esc(acc)}" ${selected === acc ? "selected" : ""}>${formatAccountOptionLabel(acc)}</option>`)
         .join("");
 
     for (let i = 0; i < rows; i++) {
@@ -1067,14 +1162,14 @@
     return `
       <div class="journal-input-grid" data-journal-prefix="${esc(prefix)}">
         <div class="ji-side">
-          <div class="ji-side-head debit"><span>借方（左）</span><span>金額（円）</span></div>
+          <div class="ji-side-head debit"><span>${renderFuriganaOnly("借方（左）")}</span><span>金額（円）</span></div>
           ${debitRows.join("")}
-          <div class="ji-total-row"><span>借方合計</span><span id="${esc(prefix)}-debit-sum">${fmtNum(dSum)}円</span></div>
+          <div class="ji-total-row"><span>${renderFuriganaOnly("借方合計")}</span><span id="${esc(prefix)}-debit-sum">${fmtNum(dSum)}円</span></div>
         </div>
         <div class="ji-side">
-          <div class="ji-side-head credit"><span>貸方（右）</span><span>金額（円）</span></div>
+          <div class="ji-side-head credit"><span>${renderFuriganaOnly("貸方（右）")}</span><span>金額（円）</span></div>
           ${creditRows.join("")}
-          <div class="ji-total-row"><span>貸方合計</span><span id="${esc(prefix)}-credit-sum">${fmtNum(cSum)}円</span></div>
+          <div class="ji-total-row"><span>${renderFuriganaOnly("貸方合計")}</span><span id="${esc(prefix)}-credit-sum">${fmtNum(cSum)}円</span></div>
         </div>
       </div>
       <div class="balance-indicator ${balanced ? "ok" : "ng"}" id="${esc(prefix)}-balance">
@@ -1271,7 +1366,7 @@
       .map((id) => {
         const l = getLessonById(id);
         if (!l) return "";
-        return `<button type="button" class="btn btn-outline btn-sm" data-open-lesson-modal="${esc(id)}">↩ ${esc(id)} ${esc(l.title)}</button>`;
+        return `<button type="button" class="btn btn-outline btn-sm" data-open-lesson-modal="${esc(id)}">↩ ${esc(id)} ${renderFuriganaOnly(l.title)}</button>`;
       })
       .join("");
     if (!btns) return "";
@@ -1298,7 +1393,7 @@
           }
           return `<button type="button" class="${cls}" data-select-choice="${i}" ${sub ? "disabled" : ""}>
             <span class="choice-key">${i + 1}</span>
-            <span>${esc(opt)}</span>
+            <span>${renderFuriganaOnly(opt)}</span>
           </button>`;
         }).join("") + `</div>`;
     } else if (q.type === "journal") {
@@ -1307,7 +1402,7 @@
       inputHTML = `<div class="number-fields-grid">` +
         (q.fields || []).map((f, i) => `
           <div class="num-field-card">
-            <label class="num-field-label" for="quiz-num-${i}">${esc(f.label)}</label>
+            <label class="num-field-label" for="quiz-num-${i}">${renderFuriganaOnly(f.label)}</label>
             <div class="num-field-input-wrap">
               <button type="button" class="num-sign-btn" data-toggle-sign="quiz-num-${i}" title="プラス／マイナス（△不利差異）切替" aria-label="プラスマイナス切替" ${sub ? "disabled" : ""}>±</button>
               <input id="quiz-num-${i}" type="text" inputmode="decimal" class="form-input amount-input quiz-num-input" data-num-idx="${i}" value="${esc(ans.values?.[i] ?? "")}" placeholder="数値を入力" ${sub ? "disabled" : ""} />
@@ -1337,7 +1432,7 @@
           credit: q.credit.map((e) => ({ account: e.account, amount: e.amount, cat: "revenue", badge: "" }))
         });
       } else if (q.type === "number") {
-        answerReveal = `<div class="explanation-box"><strong>正解：</strong>${(q.fields || []).map((f) => `${esc(f.label)} ＝ <strong>${fmtNum(f.answer)}${esc(f.unit || "")}</strong>`).join(" ／ ")}</div>`;
+        answerReveal = `<div class="explanation-box"><strong>正解：</strong>${(q.fields || []).map((f) => `${renderFuriganaOnly(f.label)} ＝ <strong>${fmtNum(f.answer)}${esc(f.unit || "")}</strong>`).join(" ／ ")}</div>`;
       }
 
       resultHTML = `
@@ -1366,10 +1461,10 @@
         <article class="question-card">
           <div class="q-meta">
             <span class="pill ${q.level === 1 ? "asset" : "liability"}">${q.level === 1 ? "Lv.1 感覚クイズ" : "Lv.2 CBT実践"}</span>
-            ${(q.tags || []).map((t) => `<span class="pill concept">${esc(t)}</span>`).join("")}
+            ${(q.tags || []).map((t) => `<span class="pill concept">${renderFuriganaOnly(t)}</span>`).join("")}
             ${s.shuffle && q.hasShuffle ? `<span class="pill success">🔀 数字シャッフル中</span>` : ""}
           </div>
-          <p class="q-prompt">${esc(q.question).replace(/\n/g, "<br/>")}</p>
+          <p class="q-prompt">${renderTextWithGlossary(q.question)}</p>
           ${inputHTML}
           <div class="confidence-bar">
             <label class="checkbox-label">
@@ -1428,7 +1523,7 @@
                   ${p.lastConfidence === "low" ? `<span class="pill warning">自信なし</span>` : ""}
                   <span class="muted-text">挑戦 ${p.attempts}回</span>
                 </div>
-                <div class="review-item-title">${esc(preview.question.slice(0, 72))}${preview.question.length > 72 ? "…" : ""}</div>
+                <div class="review-item-title">${renderFuriganaOnly(preview.question.slice(0, 72))}${preview.question.length > 72 ? "…" : ""}</div>
               </div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button type="button" class="btn btn-outline btn-sm" data-open-lesson-modal="${esc(q.lessonId)}">講義を見る</button>
@@ -1631,7 +1726,7 @@
             return `
               <div class="card card-compact" style="margin-bottom:10px;border-left:4px solid ${ok ? "var(--success)" : "var(--danger)"};">
                 <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-                  <strong>${esc(it.question)}</strong>
+                  <strong>${renderFuriganaOnly(it.question)}</strong>
                   <span class="pill ${ok ? "success" : "danger"}">${ok ? `正解 +${it.points}点` : `不正解 0/${it.points}点`}</span>
                 </div>
                 ${renderDiagram({
@@ -1651,7 +1746,7 @@
             const ok = !isNaN(v) && Math.abs(v - f.answer) < 0.0001;
             if (!ok) anyWrong = true;
             return `<tr>
-              <td>${esc(f.label)}</td>
+              <td>${renderFuriganaOnly(f.label)}</td>
               <td class="num">${isNaN(v) ? "未入力" : `${fmtNum(v)}${esc(f.unit || "")}`}</td>
               <td class="num"><strong>${fmtNum(f.answer)}${esc(f.unit || "")}</strong></td>
               <td>${ok ? `<span class="pill success">+${it.points}点</span>` : `<span class="pill danger">0点</span>`}</td>
@@ -1660,7 +1755,7 @@
           if (anyWrong) (it.prerequisiteLessons || []).forEach((id) => missedPrereqSet.add(id));
           return `
             <div class="card card-compact" style="margin-bottom:10px;">
-              <strong>${esc(it.question).replace(/\n/g, "<br/>")}</strong>
+              <strong>${renderFuriganaOnly(it.question)}</strong>
               <table class="exam-data-table">
                 <thead><tr><th>項目</th><th class="num">あなたの解答</th><th class="num">正解</th><th>判定</th></tr></thead>
                 <tbody>${fieldRows}</tbody>
@@ -1670,7 +1765,7 @@
               ${anyWrong && it.prerequisiteLessons?.length ? `<div style="margin-top:8px;"><button type="button" class="btn btn-outline btn-sm" data-add-prereq-review="${esc(it.prerequisiteLessons.join(","))}">＋ この論点の単元問題をスマート復習に追加</button></div>` : ""}
             </div>`;
         }).join("");
-        return `<section style="margin-bottom:20px;"><h3 class="section-title" style="margin-bottom:10px;">${esc(sec.title)}</h3>${itemsHtml}</section>`;
+        return `<section style="margin-bottom:20px;"><h3 class="section-title" style="margin-bottom:10px;">${renderFuriganaOnly(sec.title)}</h3>${itemsHtml}</section>`;
       }).join("");
 
       const missedLessonsList = Array.from(missedPrereqSet);
@@ -1707,7 +1802,7 @@
         body = `<div class="number-fields-grid">` +
           (it.fields || []).map((f, idx) => `
             <div class="num-field-card">
-              <label class="num-field-label" for="mock-${esc(it.id)}-${idx}">${esc(f.label)}</label>
+              <label class="num-field-label" for="mock-${esc(it.id)}-${idx}">${renderFuriganaOnly(f.label)}</label>
               <div class="num-field-input-wrap">
                 <button type="button" class="num-sign-btn" data-toggle-sign="mock-${esc(it.id)}-${idx}" title="プラス／マイナス（△不利差異）切替" aria-label="プラスマイナス切替">±</button>
                 <input id="mock-${esc(it.id)}-${idx}" type="text" inputmode="decimal" class="form-input amount-input mock-num-input" data-item-id="${esc(it.id)}" data-num-idx="${idx}" value="${esc(ans.values?.[idx] ?? "")}" placeholder="金額・数値" />
@@ -1717,7 +1812,7 @@
       }
       return `
         <article class="question-card" style="margin-bottom:14px;">
-          <p class="q-prompt">${esc(it.question).replace(/\n/g, "<br/>")}</p>
+          <p class="q-prompt">${renderTextWithGlossary(it.question)}</p>
           ${body}
         </article>`;
     }).join("");
@@ -1737,9 +1832,9 @@
       <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">受験中：${esc(activeExam.title)}</div>
       <div class="exam-tabs">${tabs}</div>
       <div class="card" style="margin-bottom:14px;">
-        <h2 class="section-title">${esc(sec.title)}</h2>
-        <p class="section-sub">${esc(sec.intro)}</p>
-        ${sec.referenceHtml || ""}
+        <h2 class="section-title">${renderFuriganaOnly(sec.title)}</h2>
+        <p class="section-sub">${renderFuriganaOnly(sec.intro)}</p>
+        ${annotateHtmlWithFurigana(sec.referenceHtml || "")}
       </div>
       ${itemsHtml}
     `;
@@ -1748,19 +1843,28 @@
   /* ================= AUXILIARY PANELS ================= */
   function renderFiveElemList(query = "") {
     const q = query.trim();
+    const qHira = q.replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60));
     const entries = Object.entries(App.glossary).filter(([term, data]) => {
       if (!q) return true;
-      return term.includes(q) || data.short.includes(q) || data.badge.includes(q);
+      return (
+        term.includes(q) ||
+        (data.reading && data.reading.includes(qHira)) ||
+        data.short.includes(q) ||
+        data.badge.includes(q)
+      );
     });
     $("#elem-account-list").innerHTML = entries
       .map(
         ([term, data]) => `
         <div class="elem-acc-card">
           <div class="elem-acc-top">
-            <strong>${esc(term)}</strong>
+            <div class="elem-acc-term-stack">
+              ${state.furigana && data.reading && /[一-龠々]/.test(term) ? `<span class="elem-acc-reading">${esc(data.reading)}</span>` : ""}
+              <strong>${esc(term)}</strong>
+            </div>
             <span class="pill ${esc(data.category)}">${esc(data.badge)}</span>
           </div>
-          <div class="elem-acc-short">${esc(data.short)}</div>
+          <div class="elem-acc-short">${renderFuriganaOnly(data.short)}</div>
         </div>`
       )
       .join("") || `<p class="muted-text">該当する科目が見つかりません。</p>`;
@@ -1770,16 +1874,26 @@
     const data = App.glossary[term];
     if (!data) return;
     const pop = $("#glossary-popover");
+    const readingEl = $("#glossary-pop-reading");
+    if (readingEl) {
+      if (data.reading && /[一-龠々]/.test(term)) {
+        readingEl.textContent = data.reading;
+        readingEl.hidden = false;
+      } else {
+        readingEl.textContent = "";
+        readingEl.hidden = true;
+      }
+    }
     $("#glossary-pop-term").textContent = term;
     const badge = $("#glossary-pop-badge");
     badge.textContent = data.badge;
     badge.className = `glossary-badge pill ${data.category}`;
-    $("#glossary-pop-short").textContent = data.short;
-    $("#glossary-pop-detail").textContent = data.detail;
+    $("#glossary-pop-short").innerHTML = renderFuriganaOnly(data.short);
+    $("#glossary-pop-detail").innerHTML = renderFuriganaOnly(data.detail);
     pop.hidden = false;
 
     const rect = anchorEl.getBoundingClientRect();
-    const top = Math.min(window.innerHeight - 210, Math.max(12, rect.bottom + 8));
+    const top = Math.min(window.innerHeight - 230, Math.max(12, rect.bottom + 8));
     const left = Math.min(window.innerWidth - 332, Math.max(12, rect.left));
     pop.style.top = `${top}px`;
     pop.style.left = `${left}px`;
@@ -1788,13 +1902,13 @@
   function openLessonModal(lessonId) {
     const lesson = getLessonById(lessonId);
     if (!lesson) return;
-    $("#lesson-modal-title").textContent = `${lesson.id} ${lesson.title}`;
+    $("#lesson-modal-title").innerHTML = `${esc(lesson.id)} ${renderFuriganaOnly(lesson.title)}`;
     $("#lesson-modal-body").innerHTML = lesson.slides
       .map(
         (s, i) => `
         <div class="slide-card" style="margin-bottom:14px;">
           <div class="slide-step-label">STEP ${i + 1} / ${lesson.slides.length}</div>
-          <h3 class="slide-title" style="font-size:17px;">${esc(s.title)}</h3>
+          <h3 class="slide-title" style="font-size:17px;">${renderFuriganaOnly(s.title)}</h3>
           ${renderDiagram(s.diagram)}
           <div class="slide-body" style="font-size:14px;">${renderTextWithGlossary(s.body)}</div>
           <div class="slide-keypoint">💡 ${renderTextWithGlossary(s.keyPoint)}</div>
@@ -1978,6 +2092,8 @@
     } else if (t.id === "review-shuffle-toggle") {
       reviewShuffle = t.checked;
       showToast(reviewShuffle ? "数字シャッフルをONにしました" : "数字シャッフルをOFFにしました");
+    } else if (t.id === "modal-furigana-toggle") {
+      toggleFurigana(t.checked);
     } else if (t.id === "exam-date-input") {
       state.examDate = t.value || "";
       saveState();
@@ -2341,6 +2457,9 @@
         $("#memo-textarea").value = "";
         state.memo = "";
         saveState();
+        break;
+      case "toggle-furigana-btn":
+        toggleFurigana();
         break;
       case "toggle-theme-btn":
         state.theme = state.theme === "dark" ? "light" : "dark";

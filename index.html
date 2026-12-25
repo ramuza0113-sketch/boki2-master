@@ -85,6 +85,9 @@
           <button class="tool-btn" id="toggle-calc-btn" type="button" title="簿記電卓">
             <span aria-hidden="true">🧮</span><span class="tool-label">電卓</span>
           </button>
+          <button class="tool-btn active" id="toggle-furigana-btn" type="button" title="専門用語のフリガナ表示 ON/OFF" aria-pressed="true">
+            <span class="furigana-icon" aria-hidden="true">あ</span><span class="tool-label">フリガナ</span>
+          </button>
           <button class="tool-btn icon-only" id="toggle-theme-btn" type="button" title="テーマ切替" aria-label="ライト/ダークテーマ切替">
             <span id="theme-icon" aria-hidden="true">🌙</span>
           </button>
@@ -138,34 +141,34 @@
     <div class="drawer-body">
       <div class="mini-bs-pl">
         <div class="mini-sheet">
-          <div class="mini-sheet-title">貸借対照表（B/S）＝ 財産と借金の箱</div>
+          <div class="mini-sheet-title"><ruby class="boki-ruby">貸借対照表<rt>たいしゃくたいしょうひょう</rt></ruby>（B/S）＝ 財産と借金の箱</div>
           <div class="mini-grid-bs">
             <div class="elem-tile asset">
-              <div class="elem-head">資産 <span>増 → 左（借方）</span></div>
-              <div class="elem-desc">現金・預金・売掛金・備品・商品・材料・仕掛品・有価証券</div>
+              <div class="elem-head"><ruby class="boki-ruby">資産<rt>しさん</rt></ruby> <span>増 → 左（<ruby class="boki-ruby">借方<rt>かりかた</rt></ruby>）</span></div>
+              <div class="elem-desc"><ruby class="boki-ruby">現金<rt>げんきん</rt></ruby>・<ruby class="boki-ruby">預金<rt>よきん</rt></ruby>・<ruby class="boki-ruby">売掛金<rt>うりかけきん</rt></ruby>・<ruby class="boki-ruby">備品<rt>びひん</rt></ruby>・商品・<ruby class="boki-ruby">材料<rt>ざいりょう</rt></ruby>・<ruby class="boki-ruby">仕掛品<rt>しかかりひん</rt></ruby>・<ruby class="boki-ruby">有価証券<rt>ゆうかしょうけん</rt></ruby></div>
             </div>
             <div class="mini-col-right">
               <div class="elem-tile liability">
-                <div class="elem-head">負債 <span>増 → 右（貸方）</span></div>
-                <div class="elem-desc">買掛金・支払手形・借入金・未払金・契約負債・引当金</div>
+                <div class="elem-head"><ruby class="boki-ruby">負債<rt>ふさい</rt></ruby> <span>増 → 右（<ruby class="boki-ruby">貸方<rt>かしかた</rt></ruby>）</span></div>
+                <div class="elem-desc"><ruby class="boki-ruby">買掛金<rt>かいかけきん</rt></ruby>・<ruby class="boki-ruby">支払手形<rt>しはらいてがた</rt></ruby>・<ruby class="boki-ruby">借入金<rt>かりいれきん</rt></ruby>・<ruby class="boki-ruby">未払金<rt>みばらいきん</rt></ruby>・<ruby class="boki-ruby">契約負債<rt>けいやくふさい</rt></ruby>・<ruby class="boki-ruby">引当金<rt>ひきあてきん</rt></ruby></div>
               </div>
               <div class="elem-tile equity">
-                <div class="elem-head">純資産 <span>増 → 右（貸方）</span></div>
-                <div class="elem-desc">資本金・利益準備金・繰越利益剰余金・評価差額金</div>
+                <div class="elem-head"><ruby class="boki-ruby">純資産<rt>じゅんしさん</rt></ruby> <span>増 → 右（<ruby class="boki-ruby">貸方<rt>かしかた</rt></ruby>）</span></div>
+                <div class="elem-desc"><ruby class="boki-ruby">資本金<rt>しほんきん</rt></ruby>・<ruby class="boki-ruby">利益準備金<rt>りえきじゅんびきん</rt></ruby>・<ruby class="boki-ruby">繰越利益剰余金<rt>くりこしりえきじょうよきん</rt></ruby>・<ruby class="boki-ruby">評価差額金<rt>ひょうかさがくきん</rt></ruby></div>
               </div>
             </div>
           </div>
         </div>
         <div class="mini-sheet">
-          <div class="mini-sheet-title">損益計算書（P/L）＝ 1年間の成績表</div>
+          <div class="mini-sheet-title"><ruby class="boki-ruby">損益計算書<rt>そんえきけいさんしょ</rt></ruby>（P/L）＝ 1年間の成績表</div>
           <div class="mini-grid-pl">
             <div class="elem-tile expense">
-              <div class="elem-head">費用 <span>発生 → 左（借方）</span></div>
-              <div class="elem-desc">仕入・売上原価・給料・減価償却費・支払利息・法人税等</div>
+              <div class="elem-head"><ruby class="boki-ruby">費用<rt>ひよう</rt></ruby> <span>発生 → 左（<ruby class="boki-ruby">借方<rt>かりかた</rt></ruby>）</span></div>
+              <div class="elem-desc"><ruby class="boki-ruby">仕入<rt>しいれ</rt></ruby>・<ruby class="boki-ruby">売上原価<rt>うりあげげんか</rt></ruby>・<ruby class="boki-ruby">給料<rt>きゅうりょう</rt></ruby>・<ruby class="boki-ruby">減価償却費<rt>げんかしょうきゃくひ</rt></ruby>・<ruby class="boki-ruby">支払利息<rt>しはらいりそく</rt></ruby>・<ruby class="boki-ruby">法人税等<rt>ほうじんぜいとう</rt></ruby></div>
             </div>
             <div class="elem-tile revenue">
-              <div class="elem-head">収益 <span>発生 → 右（貸方）</span></div>
-              <div class="elem-desc">売上・受取利息・受取配当金・固定資産売却益・為替差益</div>
+              <div class="elem-head"><ruby class="boki-ruby">収益<rt>しゅうえき</rt></ruby> <span>発生 → 右（<ruby class="boki-ruby">貸方<rt>かしかた</rt></ruby>）</span></div>
+              <div class="elem-desc"><ruby class="boki-ruby">売上<rt>うりあげ</rt></ruby>・<ruby class="boki-ruby">受取利息<rt>うけとりりそく</rt></ruby>・<ruby class="boki-ruby">受取配当金<rt>うけとりはいとうきん</rt></ruby>・<ruby class="boki-ruby">固定資産売却益<rt>こていしさんばいきゃくえき</rt></ruby>・<ruby class="boki-ruby">為替差益<rt>かわせさえき</rt></ruby></div>
             </div>
           </div>
         </div>
@@ -179,7 +182,7 @@
 
       <div class="drawer-search-wrap">
         <label class="sr-only" for="elem-search-input">勘定科目を検索</label>
-        <input type="search" id="elem-search-input" class="form-input" placeholder="勘定科目・用語で検索（例：減価償却、のれん）" />
+        <input type="search" id="elem-search-input" class="form-input" placeholder="科目・用語・ひらがなで検索（例：しかかり、減価償却）" />
       </div>
       <div class="elem-account-list" id="elem-account-list"></div>
     </div>
@@ -280,7 +283,10 @@
   <div class="glossary-popover" id="glossary-popover" role="dialog" aria-modal="false" aria-label="用語解説" hidden>
     <div class="glossary-pop-head">
       <div class="glossary-pop-title-wrap">
-        <strong id="glossary-pop-term">用語</strong>
+        <div class="glossary-pop-term-stack">
+          <span class="glossary-pop-reading" id="glossary-pop-reading" hidden></span>
+          <strong id="glossary-pop-term">用語</strong>
+        </div>
         <span class="glossary-badge" id="glossary-pop-badge">資産</span>
       </div>
       <button class="icon-close-btn" id="close-glossary-btn" type="button" aria-label="用語解説を閉じる">✕</button>
@@ -311,6 +317,12 @@
         <button class="icon-close-btn" id="close-data-modal-btn" type="button" aria-label="閉じる">✕</button>
       </div>
       <div class="modal-body data-modal-body">
+        <div class="data-display-setting">
+          <label class="toggle-switch furigana-modal-toggle">
+            <input type="checkbox" id="modal-furigana-toggle" checked />
+            <span><strong>あ フリガナ表示：</strong>専門用語・勘定科目に読み仮名を表示する</span>
+          </label>
+        </div>
         <p class="muted-text">学習履歴・復習ボックス・下書きメモはこのブラウザ内に自動保存されています。別端末への移行用にバックアップできます。</p>
         <div class="data-actions-grid">
           <button class="btn btn-outline" id="export-data-btn" type="button">📤 バックアップをJSONで書き出す</button>
